@@ -4,8 +4,14 @@ trait VentilationWeb
 {
     private function csrf(array $server,int $backend,int $slot): string
     {
-        preg_match_all('/(?:^|;\s*)__Host-SECB_'.preg_quote((string)$backend,'/').'=([A-Za-z0-9_-]{43})(?=;|$)/',(string)($server['HTTP_COOKIE']??''),$matches);
-        if(count($matches[1])!==1)throw new RuntimeException('Native passkey session cookie unavailable.');
+        foreach (['__Host-SECBP_', '__Host-SECB_'] as $prefix) {
+            $pattern = '/(?:^|;\s*)' . $prefix . $backend . '=([A-Za-z0-9_-]{43})(?=;|$)/';
+            $count = preg_match_all($pattern, (string)($server['HTTP_COOKIE'] ?? ''), $matches);
+            if ($count === 0) continue;
+            if ($count !== 1) throw new RuntimeException('Native passkey session cookie unavailable.');
+            break;
+        }
+        if ($count !== 1) throw new RuntimeException('Native passkey session cookie unavailable.');
         return hash_hmac('sha256',$this->InstanceID.'|'.$backend.'|'.$matches[1][0].'|'.$slot,$this->ReadAttributeString('CSRFKey'));
     }
     private static function origin(string $value): string
