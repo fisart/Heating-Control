@@ -8,6 +8,11 @@ function IPS_GetProperty($id,$key){return $GLOBALS['instances'][$id]['properties
 function IPS_GetInstanceListByModuleID($id){return array_keys(array_filter($GLOBALS['instances'],static fn($i)=>$i['module']===$id));}
 function SECB_GetNativePortalLoginURL($id,$path,$json){$s=json_decode($json,true);if(($s['HTTP_HOST']??'')!=='native.example')throw new RuntimeException('origin rejected');return 'https://native.example/hook/secrets_frontend_119#legacy-return='.rawurlencode($path);}
 function SECB_IsNativePortalAuthenticated($id){return $GLOBALS['authenticated'];}
+function SECB_IsNativePortalAuthenticatedWithContext($id, $json)
+{
+    $GLOBALS['portalSessionContext'] = json_decode($json, true, 8, JSON_THROW_ON_ERROR);
+    return $GLOBALS['authenticated'];
+}
 function AC_GetLoggingStatus($a,$id){return !($GLOBALS['unlogged'][$id]??false);}
 function AC_GetAggregationType($a,$id){return $GLOBALS['aggregation'][$id]??0;}
 function AC_GetLoggedValues($a,$id,$from,$to,$limit){$GLOBALS['historyReads']++;return $GLOBALS['historyRows']??[['TimeStamp'=>$to-20,'Value'=>21.2],['TimeStamp'=>$to-20,'Value'=>99],['TimeStamp'=>$to-100,'Value'=>20]];}
@@ -35,6 +40,11 @@ $server=['REQUEST_METHOD'=>'GET','HTTP_HOST'=>'native.example','HTTPS'=>'on'];
 $r=callPrivate($m,'response',$server,[]);check($r['status']===303,'Anonymous page allowed');check($m->buffers===[],'Anonymous request read sensor data');
 check(callPrivate($m,'response',$server,['action'=>'history','room'=>'test'])['status']===401,'Anonymous history allowed');check($GLOBALS['historyReads']===0,'Anonymous archive read');
 $GLOBALS['authenticated']=true;$r=callPrivate($m,'response',$server,[]);check($r['status']===200&&isset($r['headers']['Content-Security-Policy']),'HTML CSP missing');
+$browser = $server + ['HTTP_COOKIE' => '__Host-SECB_118=fixture-session'];
+$r = callPrivate($m, 'response', $browser + ['HTTP_AUTHORIZATION' => 'fixture-unrelated-header'], []);
+check($r['status'] === 200 && !isset($r['headers']['Location'])
+    && ($GLOBALS['portalSessionContext'] ?? null) === array_diff_key($browser, ['REQUEST_METHOD' => true]),
+    'Signed-in Room climate must pass only the current browser context to native Secrets and open directly');
 $r=callPrivate($m,'response',array_replace($server,['HTTP_HOST'=>'evil.example']),['action'=>'state']);check($r['status']===503,'Origin not validated');
 $r=callPrivate($m,'response',$server,['action'=>'state']);$d=json_decode($r['body'],true);check($d['full']&&count($d['values'])===5,'Initial state incomplete');
 $r=callPrivate($m,'response',$server,['action'=>'state','cursor'=>$d['cursor']]);$same=json_decode($r['body'],true);check(!$same['full']&&!$same['values'],'Unchanged state retransmitted');check(strlen($r['body'])<160,'Idle delta too large');

@@ -259,8 +259,12 @@ class RoomClimate extends IPSModule
         try{
             $backend=$this->backend();if(!$backend)throw new RuntimeException('Select an enabled native Secrets backend and frontend.');
             // Validates current HTTPS transport, primary or approved backup origin in the native backend.
-            $login=SECB_GetNativePortalLoginURL($backend,$this->path(),json_encode(array_intersect_key($server,array_flip(['HTTP_HOST','HTTP_COOKIE','REMOTE_ADDR','HTTPS','REQUEST_SCHEME','HTTP_X_FORWARDED_HOST','HTTP_X_FORWARDED_PROTO','HTTP_FORWARDED'])),JSON_THROW_ON_ERROR));
-            if(SECB_IsNativePortalAuthenticated($backend)!==true){
+            $context=json_encode(array_intersect_key($server,array_flip(['HTTP_HOST','HTTP_COOKIE','REMOTE_ADDR','HTTPS','REQUEST_SCHEME','HTTP_X_FORWARDED_HOST','HTTP_X_FORWARDED_PROTO','HTTP_FORWARDED'])),JSON_THROW_ON_ERROR);
+            $login=SECB_GetNativePortalLoginURL($backend,$this->path(),$context);
+            $authenticated=function_exists('SECB_IsNativePortalAuthenticatedWithContext')
+                ? SECB_IsNativePortalAuthenticatedWithContext($backend,$context)
+                : SECB_IsNativePortalAuthenticated($backend);
+            if($authenticated!==true){
                 $r=$reply(401,['error'=>'Sign in with your passkey.','login'=>$login]);
                 if(!isset($query['action'])){$r['status']=303;$r['headers']['Location']=$login;}return $r;
             }
