@@ -52,6 +52,28 @@ const settle=()=>new Promise(r=>setImmediate(r));
  fixedPending.resolve({status:200,ok:true,json:async()=>fixedComparison});fixedPending=null;await settle();assert.equal(d.querySelector('#fixed-average').textContent,'—','Late comparison replies cannot restore a prior date selection');assert.equal(d.querySelector('#fixed-show').disabled,false);
  assert.equal(d.querySelector('#portal').getAttribute('href'),'/hook/portal');
  assert.equal(d.querySelector('#portal').hidden,false);
+ assert.equal(d.querySelector('#portal').textContent, 'Home (Portal)');
+ assert.equal(d.querySelector('#portal').getAttribute('target'), '_top');
+ assert.equal(d.querySelector('main').firstElementChild, d.querySelector('#portal').closest('nav'), 'Home is the first control on the page');
+ assert.equal(d.querySelector('#portal-unavailable').hidden, true);
+ const withoutPortal = new JSDOM(html.replace('href="/hook/portal"','href=""'), {
+  url:'https://prices.example/hook/lichtblick_123',
+  runScripts:'dangerously',
+  beforeParse(w) {
+   w.AbortController = AbortController;
+   w.fetch = async () => ({status:503, ok:false});
+  }
+ });
+ try {
+  await settle();
+  const fallback = withoutPortal.window.document;
+  assert.equal(fallback.getElementById('portal').hidden, true);
+  assert.equal(fallback.getElementById('portal-unavailable').hidden, false);
+  assert.equal(fallback.getElementById('portal-unavailable').disabled, true);
+  assert.equal(fallback.getElementById('back').hidden, false, 'Browser Back stays available without a matching Portal');
+ } finally {
+  withoutPortal.window.close();
+ }
  assert.equal(d.querySelector('#price').textContent,'19.25 ct/kWh');
  assert.equal(d.querySelector('#source').textContent,'Heat pump');
  assert.ok(d.querySelector('#power').textContent.includes('50%'));

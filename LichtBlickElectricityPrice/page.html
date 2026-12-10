@@ -27,7 +27,8 @@
 </head>
 <body data-path="{{PATH}}">
 <main>
-<header><div><div class="eyebrow">Hausverbrauch · Instanz {{INSTANCE}}</div><h1>Verbrauch &amp; Kosten</h1><p>Strom, Gas, Wasser und Heizvergleich im Überblick.</p></div><nav class="toolbar" aria-label="Page controls"><a id="portal" class="button" href="{{PORTAL}}" target="_top" hidden>← Systemportal</a><button id="back">Zurück</button><button id="refresh">Daten aktualisieren</button></nav></header>
+<nav class="toolbar" aria-label="Portal navigation"><a id="portal" class="button" href="{{PORTAL}}" target="_top" hidden>Home (Portal)</a><button id="portal-unavailable" type="button" disabled title="No matching System Portal is available.">Home (Portal)</button></nav>
+<header><div><div class="eyebrow">Hausverbrauch · Instanz {{INSTANCE}}</div><h1>Verbrauch &amp; Kosten</h1><p>Strom, Gas, Wasser und Heizvergleich im Überblick.</p></div><nav class="toolbar" aria-label="Page controls"><button id="back">Zurück</button><button id="refresh">Daten aktualisieren</button></nav></header>
 <div id="status" class="status" role="status">Geschützte Daten werden geladen…</div><a id="login" class="button" href="{{LOGIN}}" hidden>Mit Portal-Passkey anmelden</a>
 <div id="dashboard" hidden>
 <nav class="consumption-tabs" role="tablist" aria-label="Verbrauch und Heizung">
@@ -512,7 +513,7 @@ async function load(){if(busy)return;busy=true;el('refresh').disabled=true;const
  if(!reply.ok)throw new Error('Data unavailable. Check the module and SecretsManager configuration.');render(await reply.json());if(el('history-range').value!=='custom')chooseHistoryDates();if(!el('history-from').value)chooseHistoryDates();if(activeConsumptionTab==='strom')loadHistory();if(el('consumption-range').value!=='custom')chooseConsumptionDates();if(activeConsumptionTab==='strom')loadConsumption();if(activeConsumptionTab==='gas')loadGas();if(activeConsumptionTab==='total'||activeConsumptionTab==='wasser'){const prefix=activeConsumptionTab==='total'?'total':'water';chooseUtilityDates(prefix);loadUtility(prefix);}
  }catch(error){hideChartTooltip();++fixedRequest;fixedAbort?.abort();clearFixedComparison();++totalRequest;++waterRequest;clearUtility('total');clearUtility('water');++historyRequest;++consumptionRequest;++gasRequest;clearGas();consumptionData=null;clearChart(el('price-chart'));el('history-table').replaceChildren();clearChart(el('consumption-chart'));el('consumption-table').replaceChildren();el('consumption-references').replaceChildren();el('consumption-totals').replaceChildren();el('dashboard').hidden=true;el('status').classList.add('error');el('status').textContent=error.name==='AbortError'?'Request timed out; displayed data has been cleared.':error.message;}
  finally{clearTimeout(timeout);busy=false;el('refresh').disabled=false;}}
-if(el('portal').getAttribute('href')){el('portal').hidden=false;el('back').hidden=true;}
+if(el('portal').getAttribute('href')){el('portal').hidden=false;el('portal-unavailable').hidden=true;el('back').hidden=true;}
 el('refresh').addEventListener('click',load);el('back').addEventListener('click',()=>history.back());load();setInterval(load,60000);
 </script>
 <script nonce="{{NONCE}}">
