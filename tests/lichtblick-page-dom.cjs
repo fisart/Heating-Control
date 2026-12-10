@@ -255,7 +255,7 @@ const settle=()=>new Promise(r=>setImmediate(r));
   const previousFetch = dom.window.fetch;
   const comparisonRequests = [];
   const valuesByYear = {2022:[102,32,23,25], 2023:[94,29,21,22], 2024:[88,26,18,19], 2025:[82,24,15,16]};
-  let comparisonPartial = false, comparisonUnauthorized = false, comparisonPending;
+  let partialCostYear, missingCostYear, zeroCostYear, comparisonUnauthorized = false, comparisonPending;
   dom.window.fetch = async (url, options) => {
     const query = new URL(url, dom.window.location.href).searchParams;
     const view = query.get('view');
@@ -271,9 +271,9 @@ const settle=()=>new Promise(r=>setImmediate(r));
     assert.equal(query.get('to'), year + '-12-07');
     let data;
     if (view === 'consumption-history') {
-      const missingPriceIntervals = comparisonPartial && year === 2025 ? 5 : 0;
+      const missingPriceIntervals = year === missingCostYear ? 672 : year === partialCostYear ? 5 : 0;
       data = {totals:{coveredSeconds:to-from, requestedSeconds:to-from, knownCleanedKWh:kWh,
-        knownTariffCostEuro:electricityCost, missingEnergyIntervals:0, missingPriceIntervals},
+        knownTariffCostEuro:year === zeroCostYear ? 0 : electricityCost, missingEnergyIntervals:0, missingPriceIntervals},
         points:[{intervals:672, missingEnergyIntervals:0, knownPriceIntervals:672-missingPriceIntervals}]};
     } else if (view === 'gas-history') {
       const points = Array.from({length:7}, (_, index) => ({start:from+index*86400, end:from+(index+1)*86400, observedM3:m3/7, unitGrossCtMin:10}));
@@ -321,13 +321,29 @@ const settle=()=>new Promise(r=>setImmediate(r));
   assert.equal(figure(4,4), '€40.00');
   assert.equal(change(4,4), '-11.1%');
 
-  comparisonPartial = true;
+  partialCostYear = 2025;
   compare('show').click();
   await settle();
-  assert.equal(change(0,4), '-6.8%', 'Missing prices do not hide a complete consumption comparison');
-  assert.equal(change(1,4), '—', 'Incomplete cost coverage suppresses the cost percentage');
-  assert.equal(change(4,4), '—', 'Incomplete cost coverage suppresses the total percentage');
-  assert.ok(comparisonRows()[4].cells[4].textContent.includes('Partial'));
+  assert.equal(change(0,4), '-6.8%', 'Missing prices do not qualify a complete consumption comparison');
+  assert.equal(change(1,4), '-7.7% · Partial data', 'Current cost subtotal still gives a visibly qualified percentage');
+  assert.equal(change(4,4), '-11.1% · Partial data', 'Combined cost change is qualified if a selected utility is partial');
+
+  partialCostYear = 2024;
+  compare('show').click();
+  await settle();
+  assert.equal(change(1,4), '-7.7% · Partial data', 'An incomplete earlier period qualifies a complete current cost');
+  assert.equal(change(4,4), '-11.1% · Partial data', 'An incomplete earlier total qualifies the total percentage');
+
+  partialCostYear = undefined;
+  missingCostYear = 2024;
+  compare('show').click();
+  await settle();
+  assert.equal(change(1,4), '—', 'An unavailable earlier cost cannot give a percentage');
+  missingCostYear = undefined;
+  zeroCostYear = 2024;
+  compare('show').click();
+  await settle();
+  assert.equal(change(1,4), '—', 'A zero earlier cost cannot give a percentage');
 
   const control = (name, value) => compare('form').querySelector(`input[name="${name}"][value="${value}"]`);
   control('utility','electricity').click();
