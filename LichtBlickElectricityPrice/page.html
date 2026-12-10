@@ -6,6 +6,24 @@
 <style nonce="{{NONCE}}">
 :root{color-scheme:light;--ink:#183b38;--muted:#566f6b;--line:#dbe6df;--paper:#f3f6f1;--green:#216352}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:30px 22px 60px}header{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.2;margin:5px 0}h2{font-size:1.15rem;margin:0 0 15px}.eyebrow{text-transform:uppercase;letter-spacing:.1em;font-size:.75rem;color:var(--muted)}p{margin:8px 0;color:var(--muted)}button,.button{display:inline-block;border:1px solid var(--line);border-radius:8px;background:white;padding:10px 15px;font:inherit;color:var(--ink);text-decoration:none;cursor:pointer}button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #ce8f2f;outline-offset:3px}.toolbar{display:flex;gap:10px;flex-wrap:wrap}.status{padding:13px 16px;border-radius:10px;background:#e5eee6;margin:24px 0}.status.error{background:#ffe6d5;color:#743617}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card,section.panel,#published-intervals{background:white;border:1px solid var(--line);border-radius:14px;padding:22px}.card label{color:var(--muted);font-size:.88rem}.value{font-size:2.1rem;font-weight:650;letter-spacing:-.03em;margin:10px 0 2px}.unit{font-size:.85rem;color:var(--muted);font-weight:400;letter-spacing:0}.card small{display:block;color:var(--muted)}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:550}.note{border-left:3px solid #c79335;padding-left:14px;font-size:.9rem}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead{color:var(--muted)}tr.current{background:#eaf2ea}section.panel{margin-top:16px}details{margin-top:16px}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;font-size:.8rem}footer{margin-top:22px;color:var(--muted);font-size:.85rem}[hidden]{display:none!important}@media(max-width:750px){.grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}.value{font-size:1.9rem}main{padding:20px 14px}dl{gap:10px;font-size:.92rem}}
 .history-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:14px}.history-controls label{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted)}input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}#price-chart,#consumption-chart,#water-chart,#total-chart{display:block;width:100%;height:auto;min-height:220px}#history-data{max-height:320px;overflow:auto}.legend{font-size:.85rem}.legend span{display:inline-block;margin-right:16px}.quote-key{color:#216352}.reconstruction-key{color:#a96914}#published-intervals>summary{font-size:1.15rem}#published-intervals[open]>summary{margin-bottom:15px}.consumption-tabs{display:flex;gap:8px;margin:20px 0;flex-wrap:wrap}.consumption-tabs [aria-selected="true"]{background:var(--green);color:white;border-color:var(--green)}#gas-chart{display:block;width:100%;height:auto;min-height:220px}.gas-summary{margin:16px 0}button[role="tab"]:focus-visible{outline:3px solid #ce8f2f;outline-offset:3px}.chart-series{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.chart-series label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.chart-series input{accent-color:var(--green)}.chart-series input:not(:checked)+span{opacity:.55}.chart-series button{padding:4px 9px;font-size:.8rem}.chart-tooltip{position:fixed;z-index:1000;max-width:min(390px,calc(100vw - 24px));padding:10px 13px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);box-shadow:0 4px 20px #183b3826;white-space:pre-line;overflow-wrap:anywhere;pointer-events:none;font-size:.85rem;line-height:1.55}.chart-cursor{stroke:#486b66;stroke-width:1;stroke-dasharray:4 3;pointer-events:none}[data-interactive-chart]:focus-visible{outline:2px solid #ce8f2f;outline-offset:2px}</style>
+<style nonce="{{NONCE}}">
+#period-compare-form .history-controls{margin:16px 0 8px}
+#period-compare-count{width:8em}
+.period-compare-options,.period-compare-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.period-compare-options{justify-content:flex-start;gap:12px 30px}
+.period-compare-options fieldset{display:flex;gap:12px;flex-wrap:wrap;border:0;padding:0;margin:0}
+.period-compare-options legend{font-weight:650;margin-bottom:4px}
+.period-compare-options label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.period-compare-options input{accent-color:var(--green)}
+#period-compare-show{background:var(--green);color:white;border-color:var(--green)}
+.period-compare-table caption{text-align:left;color:var(--muted);padding-bottom:8px}
+.period-compare-table th:not(:first-child),.period-compare-table td{text-align:center}
+.period-compare-table tr>*:last-child{background:#eaf2ea}
+.period-compare-table tbody th{font-weight:550}
+.period-compare-table tbody td strong,.period-compare-table tbody td small{display:block}
+.period-compare-table tbody td small{color:var(--muted)}
+.period-compare-table tbody tr:last-child th,.period-compare-table tbody tr:last-child td{border-bottom:0}
+</style>
 </head>
 <body data-path="{{PATH}}">
 <main>
@@ -18,6 +36,7 @@
 <button id="tab-wasser" type="button" role="tab" aria-selected="false" aria-controls="panel-wasser" data-consumption-tab="wasser" tabindex="-1">Wasser</button>
 <button id="tab-total" type="button" role="tab" aria-selected="false" aria-controls="panel-total" data-consumption-tab="total" tabindex="-1">Total consumption</button>
 <button id="tab-heizung" type="button" role="tab" aria-selected="false" aria-controls="panel-heizung" data-consumption-tab="heizung" tabindex="-1">Heizung</button>
+<button id="tab-compare" type="button" role="tab" aria-selected="false" aria-controls="panel-compare" data-consumption-tab="compare" tabindex="-1">Compare periods</button>
 </nav>
 <div id="panel-strom" role="tabpanel" aria-labelledby="tab-strom" lang="en">
 <article class="card"><label>Current electricity price</label><div class="value" id="price">—</div><small id="price-period"></small><small id="price-valid"></small></article>
@@ -58,6 +77,49 @@
 </section></div>
 <div id="panel-wasser" role="tabpanel" aria-labelledby="tab-wasser" hidden><section class="panel"><h2>Wasserverbrauch &amp; Kosten</h2><p>Elektronisch erfasster Hauptzähler (Haus und Garten) mit datierten Preisen. Brunnenwasser zeigt nur Verbrauch und bleibt kostenfrei. Gartenwasser wird manuell erfasst und nicht doppelt summiert.</p><div class="history-controls"><label>Period<select id="water-range"><option value="year">This year</option><option value="month">This month</option><option value="7">Last 7 days</option><option value="all">Reviewed history</option><option value="custom">Custom dates</option></select></label><label>From<input id="water-from" type="date"></label><label>Through<input id="water-to" type="date"></label><label>Group<select id="water-resolution"><option value="daily">Days</option><option value="auto">Automatic</option><option value="monthly">Months</option><option value="yearly">Years</option><option value="selected">Whole-period total</option></select></label><label>Chart<select id="water-metric"><option value="water">Water · m³</option><option value="cost">Costs · EUR</option></select></label><button id="water-show">Show period</button></div><p id="water-status" role="status"></p><dl id="water-summary" class="gas-summary"></dl><div id="water-legend" class="legend"></div><svg id="water-chart" viewBox="0 0 1000 310" role="img" aria-label="Stacked consumption or costs by period" width="100%"></svg><p class="note">Der Hauptzähler enthält Haus- und Gartenwasser. Eine reine Hausmenge wird nur aus vollständigen manuellen Gartenperioden abgeleitet. Nicht erfasster Verbrauch während eines Zähler-Bypasses bleibt eine unzugeordnete Rechnungsreferenz. Trinkwasser, Schmutzwasser, Grundgebühren und Niederschlagswasser verwenden die datierten Parameter des ursprünglichen Verbrauchsskripts. Gemeinsame Grundgebühren gehören nur zum Hausanschluss. Brunnenwasser hat keine Kosten. Bei bestätigtem Stillstand bleiben die Grundgebühren erhalten.</p><div class="table-wrap"><table><thead><tr><th>Wasserart</th><th>Bekannte m³</th><th>Verbrauch EUR</th><th>Grundgebühren EUR</th><th>Bekannte Kosten EUR</th><th>Abdeckung</th></tr></thead><tbody id="water-table"></tbody></table></div><p id="water-manual-note" class="note"></p><details><summary>Manual garden periods / invoice references</summary><div class="table-wrap"><table><thead><tr><th>Period</th><th>Garden m³</th><th>House-only m³</th><th>Garden variable EUR</th><th>House variable EUR</th><th>Main tariff adjustment EUR</th><th>Selection / source</th></tr></thead><tbody id="water-manual"></tbody></table></div></details><details><summary>Stacked chart values</summary><div class="table-wrap"><table><thead><tr id="water-period-head"></tr></thead><tbody id="water-periods"></tbody></table></div></details><details><summary>Water invoice references</summary><p class="note">A billed garden deduction is not proof of the actual garden volume when no garden readings are listed. Invoice references stay separate from calculated costs and are included as complete periods only.</p><div class="table-wrap"><table><thead><tr><th>Period / invoice</th><th>Main m³</th><th>Recorded m³</th><th>Difference m³</th><th>Sewage m³</th><th>Garden deducted m³</th><th>Supply gross EUR</th><th>Billed gross EUR</th><th>Selection / source</th></tr></thead><tbody id="water-invoices"></tbody></table></div></details></section></div>
 <div id="panel-total" role="tabpanel" aria-labelledby="tab-total" lang="en" hidden><section class="panel"><h2>Total consumption</h2><p>Electricity, gas, house water, garden water and well water for the same selected dates.</p><div class="history-controls"><label>Period<select id="total-range"><option value="year">This year</option><option value="month">This month</option><option value="7">Last 7 days</option><option value="all">Reviewed history</option><option value="custom">Custom dates</option></select></label><label>From<input id="total-from" type="date"></label><label>Through<input id="total-to" type="date"></label><label>Group<select id="total-resolution"><option value="selected">Whole-period total</option><option value="auto">Automatic</option><option value="daily">Days</option><option value="monthly">Months</option><option value="yearly">Years</option></select></label><label>Chart<select id="total-metric"><option value="cost">Costs · EUR</option><option value="energy">Energy · kWh</option><option value="water">Water · m³</option></select></label><button id="total-show">Show period</button></div><p id="total-status" role="status"></p><dl id="total-summary" class="gas-summary"></dl><div id="total-legend" class="legend"></div><svg id="total-chart" viewBox="0 0 1000 310" role="img" aria-label="Stacked consumption or costs by period" width="100%"></svg><p class="note">Costs are dated supply costs before invoice adjustments or assistance. Electricity uses its reference consumption; gas kWh use billing conversion factors and can be provisional. Energy and water keep separate units. Unknown amounts remain blank and totals show known subtotals. Main water includes garden water. The manual garden quantity is shown as an included reference and is never added to the main volume again. Well water has zero cost. Stacks with incomplete coverage or provisional rates/conversion are faded. Manual garden readings contribute only their complete recorded periods; they are never spread across days.</p><div class="table-wrap"><table><thead><tr><th>Consumption</th><th>Known quantity</th><th>Known cost</th><th>Coverage</th></tr></thead><tbody id="total-table"></tbody></table></div><p id="total-manual-note" class="note"></p><details><summary>Manual garden periods / invoice references</summary><div class="table-wrap"><table><thead><tr><th>Period</th><th>Garden m³</th><th>House-only m³</th><th>Garden variable EUR</th><th>House variable EUR</th><th>Main tariff adjustment EUR</th><th>Selection / source</th></tr></thead><tbody id="total-manual"></tbody></table></div></details><details><summary>Stacked chart values</summary><div class="table-wrap"><table><thead><tr id="total-period-head"></tr></thead><tbody id="total-periods"></tbody></table></div></details></section></div>
+<div id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" lang="en" hidden>
+  <section class="panel">
+    <form id="period-compare-form">
+      <div class="period-compare-options">
+        <fieldset><legend>Utilities</legend>
+          <label><input type="checkbox" name="utility" value="electricity" checked> Electricity</label>
+          <label><input type="checkbox" name="utility" value="gas" checked> Gas</label>
+          <label><input type="checkbox" name="utility" value="water"> Water</label>
+        </fieldset>
+        <fieldset><legend>Show</legend>
+          <label><input type="checkbox" name="metric" value="consumption" checked> Consumption</label>
+          <label><input type="checkbox" name="metric" value="cost" checked> Cost</label>
+        </fieldset>
+      </div>
+      <div class="history-controls">
+        <label>Start date<input id="period-compare-from" type="date" required></label>
+        <label>End date<input id="period-compare-to" type="date" required></label>
+        <label>First reference start<input id="period-compare-reference" type="date" required></label>
+        <label>Reference periods<input id="period-compare-count" type="number" min="1" step="1" value="3" required></label>
+        <label>Repeat<select id="period-compare-repeat">
+          <option value="yearly">Same dates each year</option>
+          <option value="consecutive">Consecutive periods</option>
+        </select></label>
+      </div>
+      <div class="period-compare-actions">
+        <p id="period-compare-preview" aria-live="polite"></p>
+        <button id="period-compare-show" type="submit">Compare</button>
+      </div>
+    </form>
+    <p id="period-compare-status" role="status"></p>
+  </section>
+  <section class="panel" id="period-compare-results" hidden>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Historical consumption and cost comparison">
+      <table class="period-compare-table">
+        <caption>Change vs previous period</caption>
+        <thead><tr id="period-compare-head"></tr></thead>
+        <tbody id="period-compare-body"></tbody>
+      </table>
+    </div>
+    <p class="note" id="period-compare-note"></p>
+    <p class="note" id="period-compare-cost-note">Costs use the recorded tariff history. Invoice adjustments and assistance are separate.</p>
+  </section>
+</div>
 <div id="panel-heizung" role="tabpanel" aria-labelledby="tab-heizung" lang="en" hidden>
 <h2>Gas / heat-pump comparison</h2>
 <p class="note" id="heating-mode"></p><a id="heating-control-link" class="button" hidden>Open heating controls and calibration test</a>
@@ -452,6 +514,263 @@ async function load(){if(busy)return;busy=true;el('refresh').disabled=true;const
  finally{clearTimeout(timeout);busy=false;el('refresh').disabled=false;}}
 if(el('portal').getAttribute('href')){el('portal').hidden=false;el('back').hidden=true;}
 el('refresh').addEventListener('click',load);el('back').addEventListener('click',()=>history.back());load();setInterval(load,60000);
+</script>
+<script nonce="{{NONCE}}">
+'use strict';
+function setupPeriodComparison() {
+  const form = el('period-compare-form');
+  const from = el('period-compare-from'), through = el('period-compare-to');
+  const reference = el('period-compare-reference'), count = el('period-compare-count');
+  const repeat = el('period-compare-repeat'), submit = el('period-compare-show');
+  const preview = el('period-compare-preview'), status = el('period-compare-status');
+  const results = el('period-compare-results'), dashboard = el('dashboard');
+  const head = el('period-compare-head'), body = el('period-compare-body');
+  const dateFormat = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+  const berlinDate = new Intl.DateTimeFormat('en-CA', {year:'numeric', month:'2-digit', day:'2-digit', timeZone:'Europe/Berlin'});
+  const amount = new Intl.NumberFormat('en-GB', {maximumFractionDigits:3});
+  const euros = new Intl.NumberFormat('en-IE', {style:'currency', currency:'EUR'});
+  const percent = new Intl.NumberFormat('en-GB', {style:'percent', signDisplay:'exceptZero', minimumFractionDigits:1, maximumFractionDigits:1});
+  const utilities = {
+    electricity: {label:'Electricity', unit:'kWh', view:'consumption-history', summarize:electricity},
+    gas: {label:'Gas', unit:'m³', view:'gas-history', summarize:gas},
+    water: {label:'Water', unit:'m³', view:'water-history', summarize:water}
+  };
+  let request = null;
+  let automaticReference = true;
+
+  function previousYear(date, years) {
+    const [year, month, day] = date.split('-').map(Number);
+    if (year - years < 1) return '';
+    const prefix = String(year - years).padStart(4, '0') + '-' + String(month).padStart(2, '0');
+    const last = new Date(prefix + '-01T12:00:00Z');
+    last.setUTCMonth(last.getUTCMonth() + 1, 0);
+    return prefix + '-' + String(Math.min(day, last.getUTCDate())).padStart(2, '0');
+  }
+
+  const dateText = date => dateFormat.format(new Date(date + 'T12:00:00Z'));
+  const periodText = ({start, end}) => {
+    if (start === end) return dateText(start);
+    if (start.slice(0, 7) === end.slice(0, 7)) return Number(start.slice(8)) + '–' + dateText(end);
+    return dateText(start) + ' – ' + dateText(end);
+  };
+  const checked = name => Array.from(form.querySelectorAll('input[name="' + name + '"]:checked'), input => input.value);
+  const daysBetween = (start, end) => (Date.parse(end) - Date.parse(start)) / 86400000;
+  const validDate = value => /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value);
+
+  function periods() {
+    const start = from.value, end = through.value, first = reference.value, references = count.valueAsNumber;
+    if (![start, end, first].every(validDate) || !Number.isSafeInteger(references) || references < 1) {
+      throw new Error('Enter valid dates and at least one reference period.');
+    }
+    if (end < start || end > berlinDay()) throw new Error('Choose an end date between the start date and today.');
+    if (first >= start) throw new Error('Choose a reference start before the selected period.');
+    const span = daysBetween(start, end);
+    const yearGap = Number(start.slice(0, 4)) - Number(first.slice(0, 4));
+    const firstEnd = repeat.value === 'yearly' && previousYear(start, yearGap) === first
+      ? previousYear(end, yearGap) : dayShift(first, span);
+    const older = [];
+    for (let index = 0; index < references; index++) {
+      const previous = repeat.value === 'yearly' ? {start:previousYear(first, index), end:previousYear(firstEnd, index)}
+        : {start:dayShift(first, -index * (span + 1)), end:dayShift(firstEnd, -index * (span + 1))};
+      if (!validDate(previous.start) || !validDate(previous.end)) throw new Error('The reference periods extend outside the supported calendar.');
+      older.push(previous);
+    }
+    return [...older.reverse(), {start, end}];
+  }
+
+  function clearResults() {
+    request?.abort();
+    request = null;
+    submit.disabled = false;
+    results.hidden = true;
+    head.replaceChildren();
+    body.replaceChildren();
+  }
+
+  function refreshPreview() {
+    clearResults();
+    status.textContent = '';
+    try {
+      preview.textContent = 'References: ' + periods().slice(0, -1).map(periodText).join(' · ');
+    } catch (error) {
+      preview.textContent = error.message;
+    }
+  }
+
+  const measurement = (value, complete, provisional = false) => ({
+    value:Number.isFinite(value) ? value : null, complete:Number.isFinite(value) && Boolean(complete), provisional:Boolean(provisional)
+  });
+
+  function sumMeasurements(items) {
+    const known = items.filter(item => item?.value != null);
+    return measurement(known.length ? known.reduce((sum, item) => sum + item.value, 0) : null,
+      items.every(item => item?.complete), items.some(item => item?.provisional));
+  }
+
+  function electricity({totals, points}) {
+    const volumeKnown = totals.coveredSeconds > 0 && points.some(point => point.intervals > point.missingEnergyIntervals);
+    const volumeComplete = volumeKnown && totals.coveredSeconds === totals.requestedSeconds && totals.missingEnergyIntervals === 0;
+    const costKnown = points.some(point => point.knownPriceIntervals > 0);
+    return {
+      consumption:measurement(volumeKnown ? totals.knownCleanedKWh : null, volumeComplete,
+        totals.longGapOrEstimateIntervals > 0 || totals.explicitResetEstimateKWh > 0),
+      cost:measurement(costKnown ? totals.knownTariffCostEuro : null, costKnown && volumeComplete && totals.missingPriceIntervals === 0,
+        totals.unconfirmedPriceIntervals > 0)
+    };
+  }
+
+  function gas({from, to, totals, points}) {
+    // Daily buckets follow Berlin boundaries, including clock-change days.
+    const fullPeriod = points.length > 0 && points[0].start === from && points.at(-1).end === to &&
+      points.every((point, index) => index === 0 || point.start === points[index - 1].end);
+    const volumeKnown = totals.knownObservedM3 > 0 || points.some(point => Number.isFinite(point.observedM3));
+    const costKnown = points.some(point => Number.isFinite(point.unitGrossCtMin));
+    return {
+      consumption:measurement(volumeKnown ? totals.knownObservedM3 : null,
+        volumeKnown && fullPeriod && totals.missingObservationDays === 0 && totals.resetIntervalDays === 0),
+      cost:measurement(costKnown ? totals.knownCalculatedCostEuro : null,
+        costKnown && fullPeriod && totals.incompleteCostDays === 0, totals.estimatedConversionDays > 0)
+    };
+  }
+
+  function water(report, period) {
+    const data = report.electronic || report;
+    const completePeriod = berlinDate.format(new Date(data.to * 1000)) === dayShift(period.end, 1);
+    const streams = Object.values(data.streams);
+    const volume = streams.filter(stream => !stream.referenceOnlyVolume).map(({totals}) =>
+      measurement(totals.knownM3, completePeriod && totals.completeVolume, totals.provisionalVolumeDays > 0));
+    const costs = streams.map(({totals}) =>
+      measurement(totals.knownCostEuro, completePeriod && totals.completeCost, totals.estimatedTariffDays > 0));
+    return {consumption:sumMeasurements(volume), cost:sumMeasurements(costs)};
+  }
+
+  async function readPeriod(period, key, signal) {
+    const utility = utilities[key];
+    const earliest = key === 'electricity' ? consumptionStart : key === 'gas' ? gasStart : '';
+    const start = earliest > period.start ? earliest : period.start;
+    if (start > period.end) throw new Error('This period predates the available history.');
+    const query = new URLSearchParams({view:utility.view, from:start, to:period.end, resolution:key === 'water' ? 'selected' : 'daily'});
+    const response = await fetch(path + '?' + query, {method:'GET', credentials:'same-origin', cache:'no-store', signal});
+    if (response.status === 401 || response.status === 403) {
+      dashboard.hidden = true;
+      el('login').hidden = false;
+      el('status').classList.add('error');
+      el('status').textContent = 'Portal session expired or origin rejected. Sign in through the configured HTTPS portal.';
+      throw new Error(el('status').textContent);
+    }
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null);
+      throw new Error(failure?.error || 'History unavailable (HTTP ' + response.status + ').');
+    }
+    const report = utility.summarize(await response.json(), period);
+    if (start !== period.start) {
+      report.consumption.complete = false;
+      report.cost.complete = false;
+    }
+    return report;
+  }
+
+  function render(periods, reports, selected, metrics) {
+    const costSelected = metrics.includes('cost');
+    const rows = selected.flatMap(key => metrics.map(metric => ({
+      label:utilities[key].label + ' · ' + (metric === 'cost' ? 'cost' : utilities[key].unit),
+      money:metric === 'cost', values:reports.map(report => report[key][metric])
+    })));
+    if (costSelected) rows.push({label:'Total cost', money:true,
+      values:reports.map(report => sumMeasurements(selected.map(key => report[key].cost)))});
+    const headers = ['Utility / metric', ...periods.map(periodText)].map(label => {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      return cell;
+    });
+    head.replaceChildren(...headers);
+    for (const row of rows) {
+      const tr = document.createElement('tr'), label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = row.label;
+      tr.append(label);
+      row.values.forEach((value, index) => {
+        const td = document.createElement('td'), figure = document.createElement('strong'), delta = document.createElement('small');
+        const prior = row.values[index - 1];
+        figure.textContent = value?.value != null ? (row.money ? euros : amount).format(value.value) : '—';
+        delta.textContent = value?.complete && prior?.complete && prior.value !== 0
+          ? percent.format((value.value - prior.value) / Math.abs(prior.value)) : '—';
+        td.append(figure, delta);
+        const quality = value?.value == null ? 'Unavailable' : !value.complete ? 'Partial' : value.provisional ? 'Estimated' : '';
+        if (quality) {
+          const note = document.createElement('small');
+          note.textContent = quality;
+          if (value?.error) note.title = value.error;
+          td.append(note);
+        }
+        tr.append(td);
+      });
+      body.append(tr);
+    }
+    el('period-compare-note').textContent = 'Each percentage compares with the column to its left. A dash means no earlier period, a zero starting value, or incomplete data.';
+    el('period-compare-cost-note').hidden = !costSelected;
+    results.hidden = false;
+  }
+
+  function resetIfHidden() {
+    if (dashboard.hidden) {
+      clearResults();
+      status.textContent = '';
+    }
+  }
+
+  through.value = dayShift(berlinDay(), -1);
+  from.value = dayShift(through.value, -6);
+  reference.value = previousYear(from.value, 1);
+  form.addEventListener('input', event => {
+    if (event.target === reference) automaticReference = false;
+    if (event.target === from && automaticReference && validDate(from.value)) reference.value = previousYear(from.value, 1);
+    refreshPreview();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    clearResults();
+    const selected = checked('utility'), metrics = checked('metric');
+    if (!selected.length || !metrics.length) {
+      status.textContent = 'Select at least one utility and one metric.';
+      return;
+    }
+    let selectedPeriods;
+    try { selectedPeriods = periods(); }
+    catch (error) { status.textContent = error.message; return; }
+    const controller = new AbortController();
+    request = controller;
+    submit.disabled = true;
+    const reports = [];
+    try {
+      for (const [index, period] of selectedPeriods.entries()) {
+        status.textContent = 'Loading period ' + (index + 1) + ' of ' + selectedPeriods.length + '…';
+        const timeout = setTimeout(() => controller.abort(), 30000);
+        let result;
+        try { result = await Promise.allSettled(selected.map(key => readPeriod(period, key, controller.signal))); }
+        finally { clearTimeout(timeout); }
+        if (request !== controller) return;
+        if (controller.signal.aborted) throw new Error('Request timed out. Try a shorter period.');
+        if (dashboard.hidden) return;
+        reports.push(Object.fromEntries(result.map((item, index) => [selected[index], item.status === 'fulfilled'
+          ? item.value : {consumption:{error:item.reason.message}, cost:{error:item.reason.message}}])));
+      }
+      render(selectedPeriods, reports, selected, metrics);
+      status.textContent = '';
+    } catch (error) {
+      if (request === controller) status.textContent = error.message;
+    } finally {
+      if (request === controller) {
+        request = null;
+        submit.disabled = false;
+      }
+    }
+  });
+  new MutationObserver(resetIfHidden).observe(dashboard, {attributes:true, attributeFilter:['hidden']});
+  refreshPreview();
+}
+setupPeriodComparison();
 </script>
 </body>
 </html>

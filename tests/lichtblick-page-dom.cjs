@@ -229,6 +229,113 @@ const settle=()=>new Promise(r=>setImmediate(r));
  code=200;d.querySelector('#refresh').click();await settle();
  payload.settings.gasHistoryEnabled=false;d.querySelector('#refresh').click();await settle();
  assert.equal(d.querySelector('#gas-controls').hidden,true);assert.equal(d.querySelectorAll('#gas-table tr').length,0,'Disconnected gas clears previous data');
+
+  const previousFetch = dom.window.fetch;
+  const comparisonRequests = [];
+  const valuesByYear = {2022:[102,32,23,25], 2023:[94,29,21,22], 2024:[88,26,18,19], 2025:[82,24,15,16]};
+  let comparisonPartial = false, comparisonUnauthorized = false, comparisonPending;
+  dom.window.fetch = async (url, options) => {
+    const query = new URL(url, dom.window.location.href).searchParams;
+    const view = query.get('view');
+    if (view === 'state') return previousFetch(url, options);
+    comparisonRequests.push({query, options});
+    if (comparisonPending) await comparisonPending;
+    if (comparisonUnauthorized) return {status:401, ok:false};
+    const start = query.get('from');
+    const year = Number(start.slice(0, 4));
+    const [kWh, electricityCost, m3, gasCost] = valuesByYear[year];
+    const from = Date.parse(start + 'T00:00:00+01:00') / 1000;
+    const to = from + 7 * 86400;
+    assert.equal(query.get('to'), year + '-12-07');
+    let data;
+    if (view === 'consumption-history') {
+      const missingPriceIntervals = comparisonPartial && year === 2025 ? 5 : 0;
+      data = {totals:{coveredSeconds:to-from, requestedSeconds:to-from, knownCleanedKWh:kWh,
+        knownTariffCostEuro:electricityCost, missingEnergyIntervals:0, missingPriceIntervals},
+        points:[{intervals:672, missingEnergyIntervals:0, knownPriceIntervals:672-missingPriceIntervals}]};
+    } else if (view === 'gas-history') {
+      const points = Array.from({length:7}, (_, index) => ({start:from+index*86400, end:from+(index+1)*86400, observedM3:m3/7, unitGrossCtMin:10}));
+      data = {from, to, totals:{knownObservedM3:m3, knownCalculatedCostEuro:gasCost, missingObservationDays:0,
+        resetIntervalDays:0, incompleteCostDays:0, estimatedConversionDays:0}, points};
+    } else if (view === 'water-history') {
+      data = {electronic:{to, streams:{
+        house:{totals:{knownM3:3, knownCostEuro:11, completeVolume:true, completeCost:true}},
+        garden:{referenceOnlyVolume:true, totals:{knownM3:1, knownCostEuro:-1, completeCost:true}},
+        well:{totals:{knownM3:3, knownCostEuro:0, completeVolume:true, completeCost:true}}
+      }}};
+    } else {
+      throw new Error('Unexpected comparison request: ' + view);
+    }
+    return {status:200, ok:true, json:async () => data};
+  };
+
+  const compare = id => d.getElementById('period-compare-' + id);
+  const comparisonRows = () => Array.from(compare('body').rows);
+  const figure = (row, column) => comparisonRows()[row].cells[column].querySelector('strong').textContent;
+  const change = (row, column) => comparisonRows()[row].cells[column].querySelector('small').textContent;
+  d.getElementById('tab-compare').click();
+  assert.equal(comparisonRequests.length, 0, 'Entering Compare periods does not read historical archives');
+  const changeInput = (id, value) => {
+    const input = compare(id);
+    input.value = value;
+    input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+  };
+  changeInput('from', '2025-12-01');
+  changeInput('to', '2025-12-07');
+  assert.equal(compare('reference').value, '2024-12-01');
+  assert.equal(compare('repeat').value, 'yearly');
+  assert.match(compare('preview').textContent, /1–7 Dec 2022.*1–7 Dec 2023.*1–7 Dec 2024/);
+  compare('show').click();
+  await settle();
+  assert.equal(comparisonRequests.length, 8, 'Each period reads just the two selected utilities');
+  assert.ok(comparisonRequests.every(({query, options}) => query.get('view') !== 'water-history' && options.method === 'GET'));
+  assert.deepEqual(Array.from(compare('head').cells).slice(1).map(cell => cell.textContent.slice(-4)), ['2022','2023','2024','2025']);
+  assert.equal(figure(0,4), '82');
+  assert.equal(change(0,1), '—');
+  assert.equal(change(0,2), '-7.8%');
+  assert.equal(change(0,4), '-6.8%');
+  assert.equal(figure(2,4), '15');
+  assert.equal(change(2,4), '-16.7%');
+  assert.equal(figure(4,4), '€40.00');
+  assert.equal(change(4,4), '-11.1%');
+
+  comparisonPartial = true;
+  compare('show').click();
+  await settle();
+  assert.equal(change(0,4), '-6.8%', 'Missing prices do not hide a complete consumption comparison');
+  assert.equal(change(1,4), '—', 'Incomplete cost coverage suppresses the cost percentage');
+  assert.equal(change(4,4), '—', 'Incomplete cost coverage suppresses the total percentage');
+  assert.ok(comparisonRows()[4].cells[4].textContent.includes('Partial'));
+
+  const control = (name, value) => compare('form').querySelector(`input[name="${name}"][value="${value}"]`);
+  control('utility','electricity').click();
+  control('utility','gas').click();
+  control('utility','water').click();
+  control('metric','cost').click();
+  assert.equal(compare('results').hidden, true, 'Filters clear stale values');
+  const waterRequestIndex = comparisonRequests.length;
+  compare('show').click();
+  await settle();
+  assert.equal(comparisonRows().length, 1, 'Consumption and Cost can be selected independently');
+  assert.equal(figure(0,4), '6', 'Water sums main and well without double-counting included garden');
+  assert.ok(comparisonRequests.slice(waterRequestIndex).every(({query}) => query.get('view') === 'water-history'));
+
+  let releaseComparison;
+  comparisonPending = new Promise(resolve => { releaseComparison = resolve; });
+  compare('show').click();
+  changeInput('count','2');
+  releaseComparison();
+  comparisonPending = null;
+  await settle();
+  assert.equal(compare('results').hidden, true, 'A stale response cannot restore a previous selection');
+  assert.equal(compare('show').disabled, false);
+
+  comparisonUnauthorized = true;
+  compare('show').click();
+  await settle();
+  assert.equal(d.getElementById('dashboard').hidden, true, 'Expired comparison requests hide private data');
+  assert.equal(comparisonRows().length, 0);
+
  assert.ok(calls.every(c=>c.options.method==='GET'),'No commands or external requests');
  dom.window.close();console.log('LichtBlick page display, injection, refresh and session-expiry checks passed.');
 })().catch(e=>{dom.window.close();console.error(e);process.exitCode=1;});
