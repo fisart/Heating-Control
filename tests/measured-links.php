@@ -14,7 +14,7 @@ $now=time();$snapshot=['schema'=>1,'valid'=>true,'updatedAt'=>$now,'validUntil'=
     'gasPriceCt'=>10.48,'safetyMarginPercent'=>25,'hysteresisCt'=>2,'breakEvenCt'=>37.8,'entryCt'=>26.35,'exitCt'=>28.35,'reason'=>'Measured'];
 $items=['AutomaticSourceSelection'=>true,'EffectiveSource'=>1,'SelectedHeatPumpPower'=>50,'HeatPumpEconomicsJSON'=>json_encode($snapshot),'HeatPumpModelJSON'=>json_encode(['schema'=>2,'points'=>HeatPumpMatrix::seed()])];
 foreach($items as $name=>$value){$id=90000+count($GLOBALS['idents'][10]??[]);$GLOBALS['idents'][10][$name]=$id;$GLOBALS['liveVariables'][$id]=['VariableType'=>is_bool($value)?0:(is_int($value)?1:3),'value'=>$value];}
-function view($m){return (new ReflectionMethod(LichtBlickElectricityPrice::class,'measuredHeatingView'))->invoke($m);}
+function view($m){return (new ReflectionMethod(ConsumptionandCosts::class,'measuredHeatingView'))->invoke($m);}
 function snapshot(array $e){$GLOBALS['liveVariables'][$GLOBALS['idents'][10]['HeatPumpEconomicsJSON']]['value']=json_encode($e);}
 $m->response=quote(19,(int)(floor(time()/900)*900));$m->RefreshPrices();
 $v=view($m);check($v['connected']&&$v['path']==='/hook/heating_10'&&$v['automatic']&&$v['economics']['source']===1,'One matched measured controller and registered same-vault link');

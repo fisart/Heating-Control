@@ -18,7 +18,7 @@ require_once __DIR__ . '/ManualWater.php';
 require_once __DIR__ . '/TotalHistory.php';
 require_once __DIR__ . '/DailyReport.php';
 
-class LichtBlickElectricityPrice extends IPSModule
+class ConsumptionandCosts extends IPSModule
 {
     use LichtBlickElectricityPriceWebhook;
     use LichtBlickMeasuredHeating;

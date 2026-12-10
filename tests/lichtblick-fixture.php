@@ -54,7 +54,7 @@ function AC_GetLoggedValues($archive,$id,$a,$b,$limit) {
     return array_slice($rows,0,$limit);
 }
 require __DIR__.'/../LichtBlickElectricityPrice/module.php';
-class FixturePrices extends LichtBlickElectricityPrice
+class FixturePrices extends ConsumptionandCosts
 {
     public string $response='';
     public bool $fail=false;

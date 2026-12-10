@@ -13,7 +13,7 @@ if (($argv[1]??'') !== '--no-auth-api') {
     }
 }
 function response($m,$method='GET',$query=[],$host='prices.example'): array {
-    return (new ReflectionMethod(LichtBlickElectricityPrice::class,'webResponse'))->invoke($m,
+    return (new ReflectionMethod(ConsumptionandCosts::class,'webResponse'))->invoke($m,
         ['REQUEST_METHOD'=>$method,'HTTP_HOST'=>$host],$query);
 }
 $GLOBALS['instanceModules']=[7=>'{7C5A3841-3F7B-4D2A-9E1C-5B6D8F9A0E12}',5=>'{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}'];
