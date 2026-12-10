@@ -150,7 +150,7 @@ const settle=()=>new Promise(r=>setImmediate(r));
  assert.ok(d.querySelector('#history-summary').textContent.includes('1 imported estimates'));
  assert.ok(d.querySelector('#history-table').textContent.includes('Imported estimate, not tariff-confirmed'));
  assert.equal(d.title,'Verbrauch & Kosten','Provider-independent page name');
- assert.deepEqual([...d.querySelectorAll('[role=tab]')].map(e=>e.textContent),['Strom','Gas','Wasser','Total consumption','Heizung'],'Separate consumption and heating tabs');
+ assert.deepEqual([...d.querySelectorAll('[role=tab]')].map(e=>e.textContent),['Strom','Gas','Wasser','Total consumption','Heizung','Compare periods'],'Separate consumption, heating and comparison tabs');
  assert.equal(d.querySelector('#panel-strom').hidden,false);assert.equal(d.querySelector('#panel-gas').hidden,true);
  assert.equal(d.querySelector('#panel-heizung').hidden,true,'Heating comparison starts on a separate hidden panel');
  for(const id of ['source','power','ceiling','entry','margin','reason','calculation','weather','measured-points','retrieval','fetch-status','debug']) assert.equal(d.querySelector('#'+id).closest('[role=tabpanel]').id,'panel-heizung','Threshold data belongs to heating tab: '+id);
