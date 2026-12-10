@@ -27,7 +27,26 @@ trait LichtBlickElectricityPriceWebhook
             . ((int)($parts['port'] ?? 443) === 443 ? '' : ':' . $parts['port']);
     }
 
-    private function webVault(?int $selected = null): ?array
+    private function webVault(): int
+    {
+        $selected = $this->ReadPropertyInteger('VaultInstanceID');
+        if ($selected < 0) return 0;
+        $candidates = $selected > 1 ? [$selected] : IPS_GetInstanceListByModuleID(self::PORTAL_VAULT);
+        $eligible = [];
+        foreach ($candidates as $id) {
+            $id = (int)$id;
+            if (!IPS_InstanceExists($id)) continue;
+            try {
+                if (strtoupper((string)IPS_GetInstance($id)['ModuleInfo']['ModuleID']) !== self::PORTAL_VAULT
+                    || IPS_GetProperty($id, 'PortalEnabled') !== true
+                    || $this->webOrigin((string)IPS_GetProperty($id, 'PortalOrigin')) === '') continue;
+                $eligible[] = $id;
+            } catch (Throwable $e) { continue; }
+        }
+        return count($eligible) === 1 ? $eligible[0] : 0;
+    }
+
+    private function webSecretsConnection(?int $selected = null): ?array
     {
         $selected ??= $this->ReadPropertyInteger('VaultInstanceID');
         if ($selected < 0) return null;
@@ -163,7 +182,7 @@ trait LichtBlickElectricityPriceWebhook
             $selected = (int)IPS_GetProperty($portal, 'VaultInstanceID');
             if ($selected === $vault['backend'] || $selected === $vault['id']) return '/hook/portal';
             if ($selected < 0 || $selected === 1) return '';
-            $portalVault = $this->webVault($selected);
+            $portalVault = $this->webSecretsConnection($selected);
             return ($portalVault['backend'] ?? 0) === $vault['backend'] ? '/hook/portal' : '';
         } catch (Throwable $e) {
             return '';
@@ -221,7 +240,7 @@ trait LichtBlickElectricityPriceWebhook
         if (!in_array($method,['GET','HEAD'],true)) return $reply(405,['error'=>'Read-only page; method not allowed.'],['Allow'=>'GET, HEAD']);
         if (!$this->ReadPropertyBoolean('WebEnabled')) return $reply(503,['error'=>'Verbrauch & Kosten web page disabled.']);
         try {
-            $vault = $this->webVault();
+            $vault = $this->webSecretsConnection();
             if ($vault === null) return $reply(503,['error'=>'An enabled Secrets Manager HTTPS portal is required.']);
             $backend = $vault['backend'];
             $path = $this->webPath();
