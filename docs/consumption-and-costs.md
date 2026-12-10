@@ -1,17 +1,17 @@
-# Verbrauch & Kosten — 0.3.19, build 29
+# Verbrauch & Kosten
 
-The protected page has five tabs: **Strom**, **Gas**, **Wasser**, **Total consumption**, **Heizung**.
-Strom shows electricity prices, consumption and invoice reconciliation. Heizung
-contains the gas/heat-pump threshold, live comparison price, recommendation,
-safety margin, hysteresis, outside-temperature/COP/power model, learning status
-and diagnostics. It updates with the state refresh every 60 seconds, retaining
-the selected tab. Gas shows reviewed observations and supplier invoices. Wasser leads with the electronic main meter (including garden), dated calculated
-costs and zero-cost well consumption. Manual garden data remain period references. Unconnected sources remain unknown; no sample readings appear.
+**Consumption and Costs** has six tabs: **Strom**, **Gas**, **Wasser**,
+**Total consumption**, **Heizung**, and **Compare periods**. The utility tabs
+show historical consumption, dated costs and available invoice references.
+**Total consumption** combines utilities over one date range. **Heizung**
+shows the connected Heating Control instance's measured heating comparison.
 
-The module is listed as **Consumption and Costs** and uses the PHP class `ConsumptionandCosts`.
-The `LBEP` prefix, module ID and `/hook/lichtblick_<instanceID>` URL keep existing integrations compatible. Every gas request uses the
-same SecretsManager session and origin checks as electricity. No new passkeys,
-external client requests, commands or heating-control parameters are introduced.
+The module uses the PHP class `ConsumptionandCosts`, the `LBEP` prefix and the
+`/hook/lichtblick_<instanceID>` page. To open the read-only dashboard, enable
+**WebEnabled** and select the Secrets Manager connection under **Secrets source**.
+For the native Secrets Manager, select the backend instance. The dashboard uses
+the existing HTTPS Portal passkey session. **Home (Portal)** opens the registered
+Portal for the same vault.
 
 ## Connect an existing reviewed gas import
 
@@ -201,6 +201,40 @@ API: `LBEP_GetTotalConsumption(instanceID,from,through,resolution)` / read-only
 `GET ?view=total-consumption&from=YYYY-MM-DD&to=YYYY-MM-DD&resolution=auto`.
 Water and total ranges are bounded to 4,018 days; electricity and gas retain their own 2,192-day limits. Invalid dates are rejected; missing connections
 are reported per stream without hiding the other streams.
+
+## Compare periods
+
+1. Select any combination of **Electricity**, **Gas**, and **Water**. Select
+   **Consumption**, **Cost**, or both. The initial view selects Electricity, Gas,
+   and both measures.
+2. Choose the **Start date** and **End date**, inclusive in Berlin calendar time.
+   The default is the most recent seven completed days.
+3. Set **First reference start** and **Reference periods**. The count includes
+   the first reference. **Same dates each year** is the default repeat option.
+   For example, 1–7 December 2026 and three reference periods starting on
+   1 December 2025 compare 1–7 December in 2023, 2024, 2025 and 2026.
+   **Consecutive periods** uses equal-length ranges counted backward from the
+   first reference start. The preview shows the selected reference dates.
+4. Select **Compare**. The table shows the oldest period on the left and the
+   newest on the right. Electricity consumption uses kWh, and gas and water use
+   m³. Costs use the dated supply tariffs for each period. **Total cost** sums
+   the selected utilities.
+
+The percentage under each value uses the period immediately to its left.
+Subtract the earlier amount from the newer amount, divide by the absolute value
+of the earlier amount, then multiply by 100. A fall from 88 to 82 kWh is
+**−6.8%**. The total-cost percentage is calculated from the two combined costs.
+
+**Partial** means the amount is a subtotal from the available readings or prices.
+If both amounts are available and the earlier amount is different from zero, the
+table shows their percentage change. **Partial data** beside a percentage means
+one or both amounts use incomplete coverage. For example, an available cost of
+€40 compared with €45 is **−11.1% · Partial data** if either subtotal is partial.
+The two subtotals can cover different parts of their periods.
+
+A dash appears when there is no earlier column, an amount is unavailable, or
+the earlier amount is zero. Coverage is assessed separately for consumption and
+cost, so missing prices can leave a complete consumption comparison.
 
 ### Manual garden readings and invoices
 

@@ -149,6 +149,13 @@ room target variables. Their current values are read during each evaluation.
 
 The daily Verbrauch & Kosten email now shows heat-pump, gas air-heating and idle time, with each share of the full day. It uses the connected Heating Control’s archived on/off states for the report’s Berlin day, including idle time; the three percentages total 100%. Missing or conflicting history is labelled unavailable. Gas radiator/hot-water use and energy/cost shares are outside this runtime comparison. See [the consumption report guide](docs/consumption-and-costs.md#daily-heating-use-split--0338-build-49). Existing report content, scheduling, controls and settings remain in place.
 
+## Consumption and Costs
+
+Use **Compare periods** to compare electricity, gas, and water consumption and
+costs across matching calendar dates. The table shows the oldest period first
+and calculates each percentage against the preceding period. Percentages based
+on available subtotals are marked **Partial data**. [Dashboard guide](docs/consumption-and-costs.md#compare-periods)
+
 ## LichtBlick prices and source recommendation
 
 Version **0.3.0** adds a separate **LichtBlickElectricityPrice** instance with
