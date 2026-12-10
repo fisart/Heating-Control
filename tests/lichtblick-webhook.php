@@ -5,16 +5,28 @@ function IPS_InstanceExists($id) {return isset($GLOBALS['instanceModules'][$id])
 function IPS_GetInstance($id) {return ['ModuleInfo'=>['ModuleID'=>$GLOBALS['instanceModules'][$id]]];}
 function IPS_GetInstanceListByModuleID($module) {return array_keys(array_filter($GLOBALS['instanceModules'],fn($v)=>$v===$module));}
 function IPS_GetProperty($id,$key) {return $GLOBALS['instanceProperties'][$id][$key]??'';}
-function IPS_HasChanges($id) {return $GLOBALS['pendingChanges']??false;}
+function IPS_HasChanges($id) {return ($GLOBALS['pendingChanges']??false) || ($GLOBALS['pendingInstance']??0)===$id;}
 if (($argv[1]??'') !== '--no-auth-api') {
     function SEC_IsPortalAuthenticated($id) {
         if ($GLOBALS['authThrows']??false) throw new RuntimeException('Secret auth internals');
         return $GLOBALS['authenticated']??false;
     }
 }
-function response($m,$method='GET',$query=[],$host='prices.example'): array {
+function SECB_IsNativePortalAuthenticatedWithContext($id, $json) {
+    $context = json_decode($json, true, 8, JSON_THROW_ON_ERROR);
+    $GLOBALS['nativeContexts'][] = [$id, $context];
+    if ($id !== 118 || !in_array($context['HTTP_HOST'] ?? '', ['native.example','native-backup.example:46900'], true)) return false;
+    return ($context['HTTP_COOKIE'] ?? '') === '__Host-SECBP_118=fixture-session' ? ($GLOBALS['nativeAuthenticated'] ?? true) : false;
+}
+function SECB_GetNativePortalLoginURL($id, $path, $json) {
+    $context = json_decode($json, true, 8, JSON_THROW_ON_ERROR);
+    $GLOBALS['nativeLogins'][] = [$id, $path, $context];
+    if (!in_array($context['HTTP_HOST'] ?? '', ['native.example','native-backup.example:46900'], true)) throw new RuntimeException('Unapproved native origin');
+    return 'https://'.$context['HTTP_HOST'].'/hook/secrets_frontend_119?authorize=1#legacy-return='.rawurlencode($path);
+}
+function response($m,$method='GET',$query=[],$host='prices.example',array $context=[]): array {
     return (new ReflectionMethod(ConsumptionandCosts::class,'webResponse'))->invoke($m,
-        ['REQUEST_METHOD'=>$method,'HTTP_HOST'=>$host],$query);
+        ['REQUEST_METHOD'=>$method,'HTTP_HOST'=>$host]+$context,$query);
 }
 $GLOBALS['instanceModules']=[7=>'{7C5A3841-3F7B-4D2A-9E1C-5B6D8F9A0E12}',5=>'{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}'];
 $GLOBALS['instanceProperties']=[7=>['PortalEnabled'=>true,'PortalOrigin'=>'https://prices.example','PortalBackupOrigin'=>'https://backup.example:46900'],5=>['Hooks'=>'[{"Hook":"/hook/other","TargetID":88}]']];
@@ -106,6 +118,65 @@ $GLOBALS['pendingChanges']=true;$m->SetupHook();check($m->updates['timers']['Hoo
 $m->properties['WebEnabled']=false;$m->SetupHook();check(json_decode($GLOBALS['instanceProperties'][5]['Hooks'],true)===json_decode($registry,true),'Disable removes only own route');
 $m->properties['WebEnabled']=true;$GLOBALS['instanceProperties'][5]['Hooks']='[{"Hook":"/hook/lichtblick_1","TargetID":99}]';$m->SetupHook();
 check(str_contains($m->values['WebPath'],'another object') && $GLOBALS['hookApplies']===$count+1,'Cannot steal a route from another owner');
-echo "LichtBlick secure read-only page and webhook lifecycle checks passed.\n";
+
+$GLOBALS['instanceModules'][118] = '{52165EDD-B2C0-40EC-8A59-42A97319B6E2}';
+$GLOBALS['instanceModules'][119] = '{8D6AE8F7-EA3A-4513-AA14-C3F9613B0E83}';
+$GLOBALS['instanceModules'][42] = '{922E5A10-A048-463D-A973-97B4BBD9096B}';
+$GLOBALS['instanceProperties'][118] = ['Enabled'=>true, 'FrontendInstanceID'=>119, 'AdminOrigin'=>'https://native.example'];
+$GLOBALS['instanceProperties'][119] = ['Enabled'=>true, 'BackendInstanceID'=>118, 'AdminOrigin'=>'https://native.example'];
+$GLOBALS['instanceProperties'][42] = ['Enabled'=>true, 'VaultInstanceID'=>118];
+$GLOBALS['instanceProperties'][5]['Hooks'] = json_encode([['Hook'=>'/hook/portal','TargetID'=>42]]);
+$m->properties['VaultInstanceID'] = 118;
+$browser = ['HTTP_COOKIE'=>'__Host-SECBP_118=fixture-session','REMOTE_ADDR'=>'127.0.0.1','HTTPS'=>'on','HTTP_AUTHORIZATION'=>'ignored fixture'];
+$GLOBALS['nativeContexts'] = $GLOBALS['nativeLogins'] = [];
+$page = response($m, 'GET', [], 'native.example', $browser);
+check($page['status']===200 && str_contains($page['body'],'href="/hook/portal"'),'Direct native backend serves the protected page and same-backend Portal Home');
+check(str_contains($page['body'],'id="login" class="button" href="/hook/lichtblick_1"'),'An expired browser can restart sign-in from the protected page');
+check($GLOBALS['nativeContexts'] === [[118, ['HTTP_HOST'=>'native.example','HTTP_COOKIE'=>$browser['HTTP_COOKIE'],'REMOTE_ADDR'=>'127.0.0.1','HTTPS'=>'on']]]
+    && $GLOBALS['nativeLogins'] === [], 'Exactly one native check receives the allowlisted browser context and skips login for a signed-in request');
+
+check(response($m, 'GET', ['view'=>'state'], 'native-backup.example:46900', $browser)['status']===200,'Native backend governs backup-origin access');
+check(response($m, 'GET', ['view'=>'state'], 'wrong.example', $browser)['status']===401,'Native backend origin denial withholds state');
+check(response($m, 'GET', ['view'=>'total-consumption'], 'native.example')['status']===401 && $GLOBALS['nativeLogins']===[], 'Expired API requests do not generate login redirects');
+$beforeNative = count($GLOBALS['nativeContexts']);
+check(response($m, 'GET', ['view'=>'state'], 'native.example', ['HTTP_COOKIE'=>str_repeat('x',16384)])['status']===400
+    && count($GLOBALS['nativeContexts'])===$beforeNative,'Oversized context is rejected before the native call');
+$login = response($m, 'GET', [], 'native.example');
+check($login['status']===303 && $login['headers']['Location']==='https://native.example/hook/secrets_frontend_119?authorize=1#legacy-return=%2Fhook%2Flichtblick_1'
+    && count($GLOBALS['nativeLogins'])===1, 'Unsigned document requests use a native login URL with a fixed local return path');
+$GLOBALS['nativeAuthenticated'] = 'true';
+check(response($m, 'GET', ['view'=>'state'], 'native.example', $browser)['status']===401, 'Native session result must be strictly true');
+unset($GLOBALS['nativeAuthenticated']);
+
+$m->properties['VaultInstanceID'] = 119;
+check(response($m, 'GET', [], 'native.example', $browser)['status']===503,'The native frontend is not accepted as a configured backend');
+$m->properties['VaultInstanceID'] = 118;
+$GLOBALS['instanceProperties'][119]['BackendInstanceID'] = 99;
+check(response($m, 'GET', [], 'native.example', $browser)['status']===503,'A mismatched frontend binding fails closed');
+$GLOBALS['instanceProperties'][119]['BackendInstanceID'] = 118;
+$GLOBALS['instanceProperties'][119]['AdminOrigin'] = 'https://different.example';
+check(response($m, 'GET', [], 'native.example', $browser)['status']===503,'Backend and frontend must use the same HTTPS origin');
+$GLOBALS['instanceProperties'][119]['AdminOrigin'] = 'https://native.example';
+$GLOBALS['pendingInstance'] = 119;
+check(response($m, 'GET', [], 'native.example', $browser)['status']===503,'Unapplied frontend settings fail closed');
+unset($GLOBALS['pendingInstance']);
+
+$GLOBALS['instanceProperties'][42]['VaultInstanceID'] = 7;
+check(!str_contains(response($m, 'GET', [], 'native.example', $browser)['body'],'href="/hook/portal"'),'A Portal attached to a different vault is not linked');
+$m->properties['VaultInstanceID'] = 0;
+check(response($m, 'GET', [], 'native.example', $browser)['status']===503,'Automatic selection rejects two distinct eligible vaults');
+
+if (!function_exists('SEC_GetReplacementInfo')) {
+    function SEC_GetReplacementInfo($id) {
+        return json_encode(['engine'=>'native-only','ready'=>$id===7 && ($GLOBALS['adapterReady'] ?? true),'backend'=>118], JSON_THROW_ON_ERROR);
+    }
+}
+check(str_contains(response($m, 'GET', [], 'native.example', $browser)['body'],'href="/hook/portal"'),'Automatic selection deduplicates the adapter and backend and preserves their shared Portal Home');
+$m->properties['VaultInstanceID'] = 7;
+check(response($m, 'GET', ['view'=>'state'], 'native.example', $browser)['status']===200,'An explicitly selected migration adapter uses the native session');
+$GLOBALS['adapterReady'] = false;
+check(response($m, 'GET', ['view'=>'state'], 'native.example', $browser)['status']===503,'An unready adapter does not fall back to legacy authentication');
+
+echo "LichtBlick secure read-only page, native Portal, and webhook lifecycle checks passed.\n";
 
 
