@@ -406,12 +406,15 @@
         {
           "type": "SelectInstance",
           "name": "VaultInstanceID",
-          "caption": "SecretsManager (0 = only eligible instance)",
-          "moduleID": "{7C5A3841-3F7B-4D2A-9E1C-5B6D8F9A0E12}"
+          "caption": "Secrets source (0 = only eligible vault)",
+          "validModules": [
+            "{52165EDD-B2C0-40EC-8A59-42A97319B6E2}",
+            "{7C5A3841-3F7B-4D2A-9E1C-5B6D8F9A0E12}"
+          ]
         },
         {
           "type": "Label",
-          "caption": "Uses the existing SecretsManager HTTPS portal and passkey session. Page path: /hook/lichtblick_<instanceID>. Update MyAlarmSystem for automatic Smart Home discovery."
+          "caption": "Select the native Secrets backend or a legacy Secrets Manager connection. The page uses the existing HTTPS Portal passkey session. Page path: /hook/lichtblick_<instanceID>."
         }
       ]
     },

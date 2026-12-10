@@ -7,6 +7,9 @@ trait LichtBlickElectricityPriceWebhook
 {
     private const WEBHOOK_CONTROL = '{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}';
     private const PORTAL_VAULT = '{7C5A3841-3F7B-4D2A-9E1C-5B6D8F9A0E12}';
+    private const NATIVE_BACKEND = '{52165EDD-B2C0-40EC-8A59-42A97319B6E2}';
+    private const NATIVE_FRONTEND = '{8D6AE8F7-EA3A-4513-AA14-C3F9613B0E83}';
+    private const SYSTEM_PORTAL = '{922E5A10-A048-463D-A973-97B4BBD9096B}';
 
     private function webPath(): string
     {
@@ -24,23 +27,61 @@ trait LichtBlickElectricityPriceWebhook
             . ((int)($parts['port'] ?? 443) === 443 ? '' : ':' . $parts['port']);
     }
 
-    private function webVault(): int
+    private function webVault(?int $selected = null): ?array
     {
-        $selected = $this->ReadPropertyInteger('VaultInstanceID');
-        if ($selected < 0) return 0;
-        $candidates = $selected > 1 ? [$selected] : IPS_GetInstanceListByModuleID(self::PORTAL_VAULT);
+        $selected ??= $this->ReadPropertyInteger('VaultInstanceID');
+        if ($selected < 0) return null;
+        if ($selected > 1) return $this->webVaultCandidate($selected);
+
         $eligible = [];
+        $native = function_exists('SECB_IsNativePortalAuthenticatedWithContext') && function_exists('SECB_GetNativePortalLoginURL')
+            ? IPS_GetInstanceListByModuleID(self::NATIVE_BACKEND) : [];
+        $legacy = function_exists('SEC_IsPortalAuthenticated') || function_exists('SEC_GetReplacementInfo')
+            ? IPS_GetInstanceListByModuleID(self::PORTAL_VAULT) : [];
+        $candidates = array_merge($native, $legacy);
         foreach ($candidates as $id) {
-            $id = (int)$id;
-            if (!IPS_InstanceExists($id)) continue;
-            try {
-                if (strtoupper((string)IPS_GetInstance($id)['ModuleInfo']['ModuleID']) !== self::PORTAL_VAULT
-                    || IPS_GetProperty($id, 'PortalEnabled') !== true
-                    || $this->webOrigin((string)IPS_GetProperty($id, 'PortalOrigin')) === '') continue;
-                $eligible[] = $id;
-            } catch (Throwable $e) { continue; }
+            $vault = $this->webVaultCandidate((int)$id);
+            if ($vault !== null) $eligible[$vault['backend'] ?: $vault['id']] ??= $vault;
         }
-        return count($eligible) === 1 ? $eligible[0] : 0;
+        return count($eligible) === 1 ? reset($eligible) : null;
+    }
+
+    private function webVaultCandidate(int $id): ?array
+    {
+        try {
+            if (!IPS_InstanceExists($id)) return null;
+            $module = strtoupper((string)(IPS_GetInstance($id)['ModuleInfo']['ModuleID'] ?? ''));
+            if ($module === self::PORTAL_VAULT && !function_exists('SEC_GetReplacementInfo')) {
+                if (!function_exists('SEC_IsPortalAuthenticated') || IPS_GetProperty($id, 'PortalEnabled') !== true
+                    || $this->webOrigin((string)IPS_GetProperty($id, 'PortalOrigin')) === '') return null;
+                return ['id'=>$id, 'backend'=>0];
+            }
+
+            if ($module === self::NATIVE_BACKEND) {
+                $backend = $id;
+            } elseif ($module === self::PORTAL_VAULT && !IPS_HasChanges($id)) {
+                $info = json_decode(SEC_GetReplacementInfo($id), true, 32, JSON_THROW_ON_ERROR);
+                $backend = $info['backend'] ?? 0;
+                if (($info['engine'] ?? '') !== 'native-only' || ($info['ready'] ?? false) !== true
+                    || !is_int($backend) || $backend <= 0 || $backend === $id || !IPS_InstanceExists($backend)
+                    || strtoupper((string)(IPS_GetInstance($backend)['ModuleInfo']['ModuleID'] ?? '')) !== self::NATIVE_BACKEND) return null;
+            } else {
+                return null;
+            }
+
+            if (!function_exists('SECB_IsNativePortalAuthenticatedWithContext') || !function_exists('SECB_GetNativePortalLoginURL')
+                || IPS_HasChanges($backend) || IPS_GetProperty($backend, 'Enabled') !== true) return null;
+            $frontend = IPS_GetProperty($backend, 'FrontendInstanceID');
+            $origin = $this->webOrigin((string)IPS_GetProperty($backend, 'AdminOrigin'));
+            if ($origin === '' || !is_int($frontend) || $frontend <= 0 || !IPS_InstanceExists($frontend)
+                || IPS_HasChanges($frontend)
+                || strtoupper((string)(IPS_GetInstance($frontend)['ModuleInfo']['ModuleID'] ?? '')) !== self::NATIVE_FRONTEND
+                || IPS_GetProperty($frontend, 'Enabled') !== true || IPS_GetProperty($frontend, 'BackendInstanceID') !== $backend
+                || $this->webOrigin((string)IPS_GetProperty($frontend, 'AdminOrigin')) !== $origin) return null;
+            return ['id'=>$id, 'backend'=>$backend];
+        } catch (Throwable $e) {
+            return null;
+        }
     }
 
     public function SetupHook(): void
@@ -104,9 +145,29 @@ trait LichtBlickElectricityPriceWebhook
         return array_values(array_filter(array_unique($origins)));
     }
 
-    private function webPortalPath(): string
+    private function webPortalPath(array $vault): string
     {
-        return AFSystemPortalNavigationV1::path($this->webVault());
+        if ($vault['backend'] === 0) return AFSystemPortalNavigationV1::path($vault['id']);
+        try {
+            $controls = IPS_GetInstanceListByModuleID(self::WEBHOOK_CONTROL);
+            if (count($controls) !== 1) return '';
+            $hooks = json_decode((string)IPS_GetProperty((int)$controls[0], 'Hooks'), true, 64, JSON_THROW_ON_ERROR);
+            if (!is_array($hooks) || !array_is_list($hooks)) return '';
+            $matches = array_values(array_filter($hooks, static fn($hook) => is_array($hook) && ($hook['Hook'] ?? '') === '/hook/portal'));
+            if (count($matches) !== 1) return '';
+
+            $portal = (int)($matches[0]['TargetID'] ?? 0);
+            if ($portal <= 0 || !IPS_InstanceExists($portal)
+                || strtoupper((string)(IPS_GetInstance($portal)['ModuleInfo']['ModuleID'] ?? '')) !== self::SYSTEM_PORTAL
+                || IPS_GetProperty($portal, 'Enabled') !== true) return '';
+            $selected = (int)IPS_GetProperty($portal, 'VaultInstanceID');
+            if ($selected === $vault['backend'] || $selected === $vault['id']) return '/hook/portal';
+            if ($selected < 0 || $selected === 1) return '';
+            $portalVault = $this->webVault($selected);
+            return ($portalVault['backend'] ?? 0) === $vault['backend'] ? '/hook/portal' : '';
+        } catch (Throwable $e) {
+            return '';
+        }
     }
 
     /** A read-only snapshot: opening the dashboard never fetches, learns or commands heating. */
@@ -159,16 +220,34 @@ trait LichtBlickElectricityPriceWebhook
         $method = strtoupper((string)($server['REQUEST_METHOD'] ?? 'GET'));
         if (!in_array($method,['GET','HEAD'],true)) return $reply(405,['error'=>'Read-only page; method not allowed.'],['Allow'=>'GET, HEAD']);
         if (!$this->ReadPropertyBoolean('WebEnabled')) return $reply(503,['error'=>'Verbrauch & Kosten web page disabled.']);
-        $vault = $this->webVault();
-        if (!$vault || !function_exists('SEC_IsPortalAuthenticated')) return $reply(503,['error'=>'An enabled SecretsManager HTTPS portal is required.']);
         try {
-            if (SEC_IsPortalAuthenticated($vault) !== true) {
-                if ($method === 'GET' && !isset($query['view'])) return $reply(303,'',[
-                    'Location'=>'/hook/secrets_'.$vault.'?portal=1&return='.rawurlencode($this->webPath())]);
+            $vault = $this->webVault();
+            if ($vault === null) return $reply(503,['error'=>'An enabled Secrets Manager HTTPS portal is required.']);
+            $backend = $vault['backend'];
+            $path = $this->webPath();
+            $context = '';
+            if ($backend > 0) {
+                $allowed = ['HTTP_HOST','HTTP_COOKIE','REMOTE_ADDR','HTTPS','REQUEST_SCHEME',
+                    'HTTP_X_FORWARDED_HOST','HTTP_X_FORWARDED_PROTO','HTTP_FORWARDED'];
+                $context = json_encode(array_filter(array_intersect_key($server, array_flip($allowed)), 'is_string'), JSON_THROW_ON_ERROR);
+                if (strlen($context) > 16384) return $reply(400,['error'=>'Browser request context is too large.']);
+                // The native backend validates the origin and session together, including approved backup origins.
+                $authenticated = SECB_IsNativePortalAuthenticatedWithContext($backend, $context);
+            } else {
+                $authenticated = SEC_IsPortalAuthenticated($vault['id']);
+            }
+            if ($authenticated !== true) {
+                if ($method === 'GET' && !isset($query['view'])) {
+                    $login = $backend > 0 ? SECB_GetNativePortalLoginURL($backend, $path, $context)
+                        : '/hook/secrets_'.$vault['id'].'?portal=1&return='.rawurlencode($path);
+                    return $reply(303,'',['Location'=>$login]);
+                }
                 return $reply(401,['error'=>'Passkey session expired. Sign in through the portal.']);
             }
-            $origin = $this->webOrigin('https://'.($server['HTTP_HOST'] ?? ''));
-            if ($origin === '' || !in_array($origin,$this->webOrigins($vault),true)) return $reply(403,['error'=>'Use the configured SecretsManager HTTPS portal origin.']);
+            if ($backend === 0) {
+                $origin = $this->webOrigin('https://'.($server['HTTP_HOST'] ?? ''));
+                if ($origin === '' || !in_array($origin,$this->webOrigins($vault['id']),true)) return $reply(403,['error'=>'Use the configured SecretsManager HTTPS portal origin.']);
+            }
             if (($query['view'] ?? '') === 'state') return $reply(200,$this->webState());
             if (($query['view'] ?? '') === 'electricity-price-comparison') {
                 try {
@@ -211,9 +290,10 @@ trait LichtBlickElectricityPriceWebhook
             $escape = static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
             $template = file_get_contents(__DIR__.'/page.html');
             if ($template === false) throw new RuntimeException('Page template missing.');
-            return $reply(200,strtr($template,['{{NONCE}}'=>$escape($nonce),'{{PATH}}'=>$escape($this->webPath()),
-                '{{INSTANCE}}'=>(string)$this->InstanceID,'{{PORTAL}}'=>$escape($this->webPortalPath()),
-                '{{LOGIN}}'=>$escape('/hook/secrets_'.$vault.'?portal=1&return='.rawurlencode($this->webPath()))]),[
+            $login = $backend > 0 ? $path : '/hook/secrets_'.$vault['id'].'?portal=1&return='.rawurlencode($path);
+            return $reply(200,strtr($template,['{{NONCE}}'=>$escape($nonce),'{{PATH}}'=>$escape($path),
+                '{{INSTANCE}}'=>(string)$this->InstanceID,'{{PORTAL}}'=>$escape($this->webPortalPath($vault)),
+                '{{LOGIN}}'=>$escape($login)]),[
                 'Content-Type'=>'text/html; charset=utf-8',
                 'Content-Security-Policy'=>"default-src 'none'; script-src 'nonce-$nonce'; style-src 'nonce-$nonce'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"]);
         } catch (Throwable $e) {
