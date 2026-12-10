@@ -8,8 +8,8 @@ and diagnostics. It updates with the state refresh every 60 seconds, retaining
 the selected tab. Gas shows reviewed observations and supplier invoices. Wasser leads with the electronic main meter (including garden), dated calculated
 costs and zero-cost well consumption. Manual garden data remain period references. Unconnected sources remain unknown; no sample readings appear.
 
-The module class `LichtBlickElectricityPrice`, prefix `LBEP`, module ID and existing
-`/hook/lichtblick_<instanceID>` URL stay compatible. Every gas request uses the
+The module is listed as **Consumption and Costs** and uses the PHP class `ConsumptionandCosts`.
+The `LBEP` prefix, module ID and `/hook/lichtblick_<instanceID>` URL keep existing integrations compatible. Every gas request uses the
 same SecretsManager session and origin checks as electricity. No new passkeys,
 external client requests, commands or heating-control parameters are introduced.
 

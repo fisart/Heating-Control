@@ -122,7 +122,7 @@ $inspectCalls=function(array $node)use(&$inspectCalls):void {
         if(!is_string($value))continue;
         preg_match_all('/\bLBEP_(\w+)\(([^()]*)\)/',$value,$calls,PREG_SET_ORDER);
         foreach($calls as $call) {
-            $method=new ReflectionMethod(LichtBlickElectricityPrice::class,$call[1]);
+            $method=new ReflectionMethod(ConsumptionandCosts::class,$call[1]);
             check(count(explode(',',$call[2]))===$method->getNumberOfParameters()+1,'Form call supplies all Symcon wrapper arguments for '.$call[1]);
         }
     }

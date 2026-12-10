@@ -4,8 +4,10 @@ require __DIR__.'/webhook-fixture.php';
 require __DIR__.'/../LichtBlickElectricityPrice/module.php';
 $checks=0;function check($ok,$reason){global $checks;if(!$ok)throw new RuntimeException($reason);$checks++;}
 function elements(array $items):array {$out=[];foreach($items as $e){$out[]=$e;if(isset($e['items']))$out=array_merge($out,elements($e['items']));if(isset($e['popup']['items']))$out=array_merge($out,elements($e['popup']['items']));}return $out;}
-foreach(['HeatingControl','LichtBlickElectricityPrice'] as $class) {
-    $form=json_decode(file_get_contents(__DIR__.'/../'.$class.'/form.json'),true,64,JSON_THROW_ON_ERROR);
+foreach(['HeatingControl','LichtBlickElectricityPrice'] as $folder) {
+    $module=json_decode(file_get_contents(__DIR__.'/../'.$folder.'/module.json'),true,16,JSON_THROW_ON_ERROR);
+    $class=str_replace(' ', '', $module['name']);
+    $form=json_decode(file_get_contents(__DIR__.'/../'.$folder.'/form.json'),true,64,JSON_THROW_ON_ERROR);
     $props=$class==='HeatingControl'?heatingFixture()->properties:(new ReflectionClass($class))->getConstant('DEFAULTS');
     $seen=[];$list=elements(array_merge($form['elements'],$form['actions']));
     foreach($list as $e) {
@@ -23,7 +25,7 @@ foreach(['HeatingControl','LichtBlickElectricityPrice'] as $class) {
             }
         }
     }
-    if($class==='LichtBlickElectricityPrice') {
+    if($folder==='LichtBlickElectricityPrice') {
         foreach((new ReflectionClass($class))->getConstant('RETIRED_PROPERTIES') as $key)check(!isset($seen[$key]),'Retired input still exposed: '.$key);
         foreach(['GasPriceCt','SafetyMarginPercent','HysteresisCt','ArchiveID','ConsumptionReportSMTPID'] as $key)check(isset($seen[$key]),'Required active setting removed: '.$key);
     }else check(!isset($seen['HeatPumpUseTestModel']),'Retired model switch remains exposed');
