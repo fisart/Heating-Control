@@ -695,8 +695,10 @@ function setupPeriodComparison() {
         const td = document.createElement('td'), figure = document.createElement('strong'), delta = document.createElement('small');
         const prior = row.values[index - 1];
         figure.textContent = value?.value != null ? (row.money ? euros : amount).format(value.value) : '—';
-        delta.textContent = value?.complete && prior?.complete && prior.value !== 0
-          ? percent.format((value.value - prior.value) / Math.abs(prior.value)) : '—';
+        const comparable = Number.isFinite(value?.value) && Number.isFinite(prior?.value) && prior.value !== 0;
+        const partial = comparable && (!value.complete || !prior.complete);
+        delta.textContent = comparable
+          ? percent.format((value.value - prior.value) / Math.abs(prior.value)) + (partial ? ' · Partial data' : '') : '—';
         td.append(figure, delta);
         const quality = value?.value == null ? 'Unavailable' : !value.complete ? 'Partial' : value.provisional ? 'Estimated' : '';
         if (quality) {
@@ -709,7 +711,7 @@ function setupPeriodComparison() {
       });
       body.append(tr);
     }
-    el('period-compare-note').textContent = 'Each percentage compares with the column to its left. A dash means no earlier period, a zero starting value, or incomplete data.';
+    el('period-compare-note').textContent = 'Each percentage compares with the column to its left. Partial data means one or both amounts are based on incomplete coverage. A dash means no earlier period, a missing amount, or a zero starting value.';
     el('period-compare-cost-note').hidden = !costSelected;
     results.hidden = false;
   }
