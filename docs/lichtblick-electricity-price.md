@@ -262,4 +262,4 @@ connection; older backups fill these new properties with their disabled defaults
 
 ## Consumption & costs page — 0.3.12
 
-The provider-independent title is **Verbrauch & Kosten**, with **Strom**, **Gas** and **Wasser** tabs. The class/prefix and `/hook/lichtblick_<instanceID>` URL remain compatible. See [reviewed gas data, invoice semantics and connection](consumption-and-costs.md). Use a targeted AlarmPortal PageOverrides name to label the existing card; no additional hook or authentication setup is needed.
+The provider-independent title is **Verbrauch & Kosten**, with **Strom**, **Gas** and **Wasser** tabs. The class/prefix and `/hook/lichtblick_<instanceID>` URL remain compatible. See [the current dashboard guide](consumption-and-costs.md) for gas, water and invoice setup, and [Compare periods](consumption-and-costs.md#compare-periods) for historical consumption and cost comparisons. Use a targeted AlarmPortal PageOverrides name to label the existing card; no additional hook or authentication setup is needed.
